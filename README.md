@@ -134,7 +134,7 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - uses: Prim-Spowa/agentgate@v0
+      - uses: Prim-Spowa/agentgate@main
         with:
           jasmine-command: npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
 ```
@@ -282,7 +282,7 @@ Les trois commandes sont facultatives. Si aucune n'est fournie, AgentGate ne lan
 
 ```yaml
 - id: gate
-  uses: Prim-Spowa/agentgate@v0
+  uses: Prim-Spowa/agentgate@main
   with:
     mode: report
 - if: steps.gate.outputs.verdict == 'fail'
@@ -310,7 +310,7 @@ Conseil de déploiement : commence par une ou deux semaines en `mode: report` po
 - uses: actions/download-artifact@v5
   with:
     path: rapports
-- uses: Prim-Spowa/agentgate@v0
+- uses: Prim-Spowa/agentgate@main
   with:
     working-directory: rapports
 ```
@@ -318,7 +318,7 @@ Conseil de déploiement : commence par une ou deux semaines en `mode: report` po
 **Projet Angular seul, sans Cypress.**
 
 ```yaml
-- uses: Prim-Spowa/agentgate@v0
+- uses: Prim-Spowa/agentgate@main
   with:
     jasmine-command: npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
     min-diff-coverage: 70
@@ -327,7 +327,7 @@ Conseil de déploiement : commence par une ou deux semaines en `mode: report` po
 **API Spring Boot seule, avec Gradle.**
 
 ```yaml
-- uses: Prim-Spowa/agentgate@v0
+- uses: Prim-Spowa/agentgate@main
   with:
     junit-command: ./gradlew test jacocoTestReport
 ```
@@ -335,7 +335,7 @@ Conseil de déploiement : commence par une ou deux semaines en `mode: report` po
 **Contrôler toutes les PR, plus strictement pour les tests fragiles.**
 
 ```yaml
-- uses: Prim-Spowa/agentgate@v0
+- uses: Prim-Spowa/agentgate@main
   with:
     apply-to: all
     fail-on-flaky: true
@@ -345,7 +345,7 @@ Conseil de déploiement : commence par une ou deux semaines en `mode: report` po
 **Déclarer un agent maison.**
 
 ```yaml
-- uses: Prim-Spowa/agentgate@v0
+- uses: Prim-Spowa/agentgate@main
   with:
     agent-authors: mon-agent[bot], bot-interne
     agent-branch-prefixes: agent/, auto/
@@ -357,7 +357,7 @@ Conseil de déploiement : commence par une ou deux semaines en `mode: report` po
 - **Utilise `pull_request`, pas `pull_request_target`.** L'action exécute les commandes de tests du code de la PR : avec `pull_request_target`, ce code tournerait avec un jeton en écriture et l'accès aux secrets.
 - **PR venant d'un fork** : le jeton est en lecture seule, le commentaire échoue proprement avec un avertissement, la porte fonctionne quand même.
 - **Aucune donnée ne sort** : l'action n'appelle que l'API GitHub de ton dépôt (fichiers de la PR, commits, commentaires). Pas de service tiers, pas de télémétrie, pas de modèle de langage.
-- **Épingle la version** : `@v0` suit les correctifs ; pour un environnement sensible, épingle un SHA de commit.
+- **Épingle la version** : `@main` suit la branche principale ; pour un environnement sensible, épingle un SHA de commit. Des étiquettes de version (`v0`, `v0.1.0`) arriveront avec la première publication.
 
 ## Limites connues
 
@@ -402,7 +402,7 @@ npm run build   # régénère dist/index.cjs
 
 `dist/index.cjs` est versionné, car GitHub exécute l'action telle quelle, sans installation. **Après toute modification de `src/`, relance `npm run build` et commite `dist/`** : la CI échoue si le bundle n'est pas à jour. La CI fait aussi tourner l'action sur elle-même (job `self-test`).
 
-Pour publier une version : crée l'étiquette `v0.x.y`, puis déplace l'étiquette majeure `v0` dessus.
+Pour publier une version : crée l'étiquette `v0.x.y` (ou une release GitHub), puis déplace l'étiquette majeure `v0` dessus. Les exemples pourront alors référencer `@v0` au lieu de `@main`.
 
 ## Feuille de route
 

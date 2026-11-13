@@ -36,7 +36,7 @@ jobs:
         run: npm ci
         working-directory: web
 
-      - uses: Prim-Spowa/agentgate@v0
+      - uses: Prim-Spowa/agentgate@main
         with:
           # Jasmine via Karma : rapport JUnit + lcov (voir le README pour karma.conf.js)
           jasmine-command: cd web && npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
