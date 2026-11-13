@@ -1,0 +1,21 @@
+<!-- Extrait de pom.xml : JaCoCo produit target/site/jacoco/jacoco.xml pendant « mvn verify ».
+     Surefire écrit déjà target/surefire-reports/TEST-*.xml sans configuration. -->
+<plugin>
+  <groupId>org.jacoco</groupId>
+  <artifactId>jacoco-maven-plugin</artifactId>
+  <version>0.8.13</version>
+  <executions>
+    <execution>
+      <goals>
+        <goal>prepare-agent</goal>
+      </goals>
+    </execution>
+    <execution>
+      <id>report</id>
+      <phase>verify</phase>
+      <goals>
+        <goal>report</goal>
+      </goals>
+    </execution>
+  </executions>
+</plugin>

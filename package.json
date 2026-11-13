@@ -1,0 +1,36 @@
+{
+  "name": "agentgate",
+  "version": "0.1.0",
+  "description": "GitHub Action : garde-fou de tests pour les pull requests écrites par des agents de code (Jasmine, Cypress, JUnit 5).",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/index.cjs",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "all": "npm run lint && npm test && npm run build"
+  },
+  "keywords": [
+    "github-action",
+    "ai-agents",
+    "testing",
+    "angular",
+    "jasmine",
+    "cypress",
+    "spring-boot",
+    "junit",
+    "coverage"
+  ],
+  "author": "Ali Guicheri",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

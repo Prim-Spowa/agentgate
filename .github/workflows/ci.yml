@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: dist/ est à jour
+        run: git diff --exit-code -- dist || (echo "::error::dist/index.cjs n'est pas à jour. Lance npm run build et commite le résultat." && exit 1)
+
+  # L'action se teste elle-même : un rapport JUnit minimal doit ouvrir la porte.
+  self-test:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v5
+      - id: gate
+        uses: ./
+        with:
+          apply-to: all
+          comment: "false"
+          require-tests: "false"
+          min-diff-coverage: "0"
+          jasmine-command: >-
+            mkdir -p reports &&
+            echo '<testsuite name="demo"><testcase classname="Demo" name="fonctionne" time="0.01"/></testsuite>'
+            > reports/TESTS-demo.xml
+      - name: Vérifie le verdict
+        run: test "${{ steps.gate.outputs.verdict }}" = "pass"

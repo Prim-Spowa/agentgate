@@ -1,0 +1,5 @@
+node_modules/
+coverage/
+*.log
+.DS_Store
+# dist/ est volontairement versionné : GitHub exécute dist/index.cjs tel quel.

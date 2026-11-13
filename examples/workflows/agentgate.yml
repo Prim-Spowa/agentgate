@@ -1,0 +1,47 @@
+# À copier dans .github/workflows/agentgate.yml de ton dépôt.
+# Exemple pour un monorepo : front Angular dans web/, API Spring Boot dans api/.
+name: AgentGate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+  pull-requests: write # pour publier le commentaire de synthèse
+
+concurrency:
+  group: agentgate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  agentgate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Dépendances du front
+        run: npm ci
+        working-directory: web
+
+      - uses: Prim-Spowa/agentgate@v0
+        with:
+          # Jasmine via Karma : rapport JUnit + lcov (voir le README pour karma.conf.js)
+          jasmine-command: cd web && npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
+          # Cypress : rapport JUnit par spec (voir le README pour cypress.config.ts)
+          cypress-command: cd web && npx start-server-and-test "npx ng serve" http://localhost:4200 "npx cypress run"
+          # JUnit 5 via Maven : Surefire + JaCoCo
+          junit-command: cd api && ./mvnw -B verify
+          min-diff-coverage: 80

@@ -1,0 +1,94 @@
+name: "AgentGate"
+description: "Garde-fou de tests pour les PR écrites par des agents de code : lance Jasmine, Cypress et JUnit, résume les preuves et bloque la fusion si les tests ne prouvent pas le changement."
+author: "Ali Guicheri"
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  github-token:
+    description: "Jeton utilisé pour lire la PR et publier le commentaire."
+    default: ${{ github.token }}
+  apply-to:
+    description: "agents : ne contrôle que les PR écrites par un agent. all : contrôle toutes les PR."
+    default: "agents"
+  agent-authors:
+    description: "Logins supplémentaires à considérer comme des agents (séparés par des virgules)."
+    default: ""
+  agent-labels:
+    description: "Labels qui marquent une PR comme écrite par un agent (séparés par des virgules)."
+    default: "agent,ai-generated,ai,copilot,claude,codex"
+  agent-branch-prefixes:
+    description: "Préfixes de branche qui marquent une PR d'agent (séparés par des virgules)."
+    default: "claude/,copilot/,codex/,cursor/,devin/,jules/,agent/"
+  working-directory:
+    description: "Dossier depuis lequel lancer les commandes et chercher les rapports."
+    default: "."
+  jasmine-command:
+    description: "Commande qui lance les tests Jasmine/Karma (vide = ne pas lancer, lire seulement les rapports)."
+    default: ""
+  cypress-command:
+    description: "Commande qui lance les tests Cypress."
+    default: ""
+  junit-command:
+    description: "Commande qui lance les tests JUnit (Maven ou Gradle)."
+    default: ""
+  junit-reports:
+    description: "Motifs (un par ligne) des rapports de tests au format JUnit XML."
+    default: |
+      **/TESTS-*.xml
+      **/surefire-reports/TEST-*.xml
+      **/failsafe-reports/TEST-*.xml
+      **/build/test-results/**/*.xml
+      **/cypress/results/**/*.xml
+      **/junit*.xml
+  coverage-reports:
+    description: "Motifs (un par ligne) des rapports de couverture (lcov.info, XML JaCoCo)."
+    default: |
+      **/lcov.info
+      **/jacoco.xml
+      **/jacocoTestReport.xml
+  min-diff-coverage:
+    description: "Pourcentage minimal de lignes ajoutées couvertes par les tests (0 = désactivé)."
+    default: "80"
+  min-coverage:
+    description: "Couverture globale minimale en pourcentage (0 = désactivé)."
+    default: "0"
+  require-tests:
+    description: "Échoue si du code source change sans qu'aucun test ne soit ajouté ou modifié."
+    default: "true"
+  fail-on-disabled-tests:
+    description: "Échoue si la PR ajoute des tests désactivés ou focalisés (xit, fit, .only, .skip, @Disabled)."
+    default: "true"
+  fail-on-flaky:
+    description: "Échoue si un test fragile est détecté (sinon simple avertissement)."
+    default: "false"
+  flaky-retries:
+    description: "Nombre de relances d'une commande en échec pour repérer les tests fragiles."
+    default: "1"
+  mode:
+    description: "enforce : fait échouer le job quand la porte est fermée. report : commente sans bloquer."
+    default: "enforce"
+  comment:
+    description: "Publie (et met à jour) un commentaire de synthèse sur la PR."
+    default: "true"
+
+outputs:
+  verdict:
+    description: "pass, fail ou skipped."
+  is-agent:
+    description: "true si la PR a été reconnue comme écrite par un agent."
+  tests-total:
+    description: "Nombre de tests exécutés."
+  tests-failed:
+    description: "Nombre de tests en échec."
+  tests-added:
+    description: "Nombre de tests ajoutés par la PR."
+  diff-coverage:
+    description: "Pourcentage de lignes ajoutées couvertes (vide si non mesurable)."
+  flaky-count:
+    description: "Nombre de tests fragiles détectés."
+
+runs:
+  using: "node24"
+  main: "dist/index.cjs"
