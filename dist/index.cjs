@@ -539,6 +539,9 @@ var GitHub = class {
     this.ctx = ctx;
     this.fetchFn = fetchFn;
   }
+  token;
+  ctx;
+  fetchFn;
   async req(method, path, body) {
     const res = await this.fetchFn(`${this.ctx.apiUrl}/repos/${this.ctx.repo}${path}`, {
       method,
