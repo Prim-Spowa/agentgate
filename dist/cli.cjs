@@ -1008,17 +1008,6 @@ async function run(deps = {}) {
   log.info(v === "fail" ? "AgentGate : porte ferm\xE9e (mode rapport, job non bloqu\xE9)." : "AgentGate : porte ouverte.");
   return 0;
 }
-if (!process.env.VITEST) {
-  run().then(
-    (code) => {
-      process.exitCode = code;
-    },
-    (e) => {
-      log.error(e.message);
-      process.exitCode = 1;
-    }
-  );
-}
 
 // src/cli.ts
 var OPTIONS = {

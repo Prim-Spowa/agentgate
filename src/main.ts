@@ -112,16 +112,3 @@ export async function run(deps: RunDeps = {}): Promise<number> {
   log.info(v === "fail" ? "AgentGate : porte fermée (mode rapport, job non bloqué)." : "AgentGate : porte ouverte.");
   return 0;
 }
-
-// Exécution directe par le runner GitHub (pas lors des tests unitaires).
-if (!process.env.VITEST) {
-  run().then(
-    (code) => {
-      process.exitCode = code;
-    },
-    (e: Error) => {
-      log.error(e.message);
-      process.exitCode = 1;
-    },
-  );
-}
