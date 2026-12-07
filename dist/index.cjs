@@ -1,28 +1,100 @@
 "use strict";
-var __defProp = Object.defineProperty;
-var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-var __getOwnPropNames = Object.getOwnPropertyNames;
-var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
-};
-var __copyProps = (to, from, except, desc) => {
-  if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+
+// src/github.ts
+var import_node_fs = require("node:fs");
+function readContext(env = process.env) {
+  let event = {};
+  try {
+    if (env.GITHUB_EVENT_PATH) event = JSON.parse((0, import_node_fs.readFileSync)(env.GITHUB_EVENT_PATH, "utf8"));
+  } catch {
   }
-  return to;
+  const p = event.pull_request;
+  return {
+    repo: env.GITHUB_REPOSITORY ?? "",
+    apiUrl: env.GITHUB_API_URL ?? "https://api.github.com",
+    eventName: env.GITHUB_EVENT_NAME ?? "",
+    pr: p ? {
+      number: p.number,
+      author: p.user?.login ?? "",
+      authorType: p.user?.type,
+      labels: (p.labels ?? []).map((l) => String(l.name)),
+      branch: p.head?.ref ?? "",
+      body: p.body ?? "",
+      sha: p.head?.sha
+    } : null
+  };
+}
+var GitHub = class {
+  constructor(token, ctx, fetchFn = fetch) {
+    this.token = token;
+    this.ctx = ctx;
+    this.fetchFn = fetchFn;
+  }
+  token;
+  ctx;
+  fetchFn;
+  async req(method, path, body) {
+    const res = await this.fetchFn(`${this.ctx.apiUrl}/repos/${this.ctx.repo}${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${this.token}`,
+        accept: "application/vnd.github+json",
+        "x-github-api-version": "2022-11-28",
+        "user-agent": "agentgate",
+        ...body ? { "content-type": "application/json" } : {}
+      },
+      body: body ? JSON.stringify(body) : void 0
+    });
+    if (!res.ok) throw new Error(`GitHub ${method} ${path} : ${res.status} ${(await res.text()).slice(0, 200)}`);
+    return res.status === 204 ? null : res.json();
+  }
+  async paginate(path, maxPages = 30) {
+    const out = [];
+    for (let page = 1; page <= maxPages; page++) {
+      const items = await this.req("GET", `${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
+      out.push(...items);
+      if (items.length < 100) break;
+    }
+    return out;
+  }
+  async changedFiles(pr) {
+    const items = await this.paginate(`/pulls/${pr}/files`);
+    return items.map((f) => ({ path: f.filename, status: f.status, additions: f.additions, deletions: f.deletions, patch: f.patch }));
+  }
+  async commitMessages(pr) {
+    const items = await this.paginate(`/pulls/${pr}/commits`, 3);
+    return items.map((c) => String(c.commit?.message ?? ""));
+  }
+  /** Un seul commentaire par PR, mis à jour à chaque exécution. */
+  async upsertComment(pr, marker, body) {
+    const comments = await this.paginate(`/issues/${pr}/comments`, 10);
+    const mine = comments.find((c) => typeof c.body === "string" && c.body.includes(marker));
+    if (mine) await this.req("PATCH", `/issues/comments/${mine.id}`, { body });
+    else await this.req("POST", `/issues/${pr}/comments`, { body });
+  }
 };
-var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var escData = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+var log = {
+  info: (m) => console.log(m),
+  warning: (m) => console.log(`::warning::${escData(m)}`),
+  error: (m) => console.log(`::error::${escData(m)}`),
+  group: (name) => console.log(`::group::${escData(name)}`),
+  endGroup: () => console.log("::endgroup::")
+};
+function setOutput(name, value, env = process.env) {
+  if (!env.GITHUB_OUTPUT) return;
+  const delim = `agentgate_${Math.random().toString(36).slice(2)}`;
+  (0, import_node_fs.appendFileSync)(env.GITHUB_OUTPUT, `${name}<<${delim}
+${value}
+${delim}
+`);
+}
+function writeSummary(markdown, env = process.env) {
+  if (env.GITHUB_STEP_SUMMARY) (0, import_node_fs.appendFileSync)(env.GITHUB_STEP_SUMMARY, `${markdown}
+`);
+}
 
 // src/main.ts
-var main_exports = {};
-__export(main_exports, {
-  run: () => run
-});
-module.exports = __toCommonJS(main_exports);
 var import_node_path3 = require("node:path");
 
 // src/agent.ts
@@ -63,7 +135,7 @@ function detectAgent(pr, commitMessages, opt) {
 }
 
 // src/collect.ts
-var import_node_fs2 = require("node:fs");
+var import_node_fs3 = require("node:fs");
 var import_node_path2 = require("node:path");
 var import_node_child_process = require("node:child_process");
 
@@ -235,7 +307,7 @@ function diffCoverage(map, addedLines) {
 }
 
 // src/glob.ts
-var import_node_fs = require("node:fs");
+var import_node_fs2 = require("node:fs");
 var import_node_path = require("node:path");
 var IGNORED = /* @__PURE__ */ new Set(["node_modules", ".git", ".angular", ".gradle", ".idea"]);
 function globToRegExp(glob) {
@@ -265,7 +337,7 @@ function listFiles(root, max = 5e4) {
     const rel = stack.pop();
     let entries;
     try {
-      entries = (0, import_node_fs.readdirSync)((0, import_node_path.join)(root, rel), { withFileTypes: true });
+      entries = (0, import_node_fs2.readdirSync)((0, import_node_path.join)(root, rel), { withFileTypes: true });
     } catch {
       continue;
     }
@@ -359,7 +431,7 @@ function mergeAttempts(attempts) {
 var MAX_REPORT_BYTES = 50 * 1024 * 1024;
 function read(path) {
   try {
-    const buf = (0, import_node_fs2.readFileSync)(path);
+    const buf = (0, import_node_fs3.readFileSync)(path);
     return buf.length > MAX_REPORT_BYTES ? null : buf.toString("utf8");
   } catch {
     return null;
@@ -507,100 +579,6 @@ function collect(into, rules, file, l) {
       return;
     }
   }
-}
-
-// src/github.ts
-var import_node_fs3 = require("node:fs");
-function readContext(env = process.env) {
-  let event = {};
-  try {
-    if (env.GITHUB_EVENT_PATH) event = JSON.parse((0, import_node_fs3.readFileSync)(env.GITHUB_EVENT_PATH, "utf8"));
-  } catch {
-  }
-  const p = event.pull_request;
-  return {
-    repo: env.GITHUB_REPOSITORY ?? "",
-    apiUrl: env.GITHUB_API_URL ?? "https://api.github.com",
-    eventName: env.GITHUB_EVENT_NAME ?? "",
-    pr: p ? {
-      number: p.number,
-      author: p.user?.login ?? "",
-      authorType: p.user?.type,
-      labels: (p.labels ?? []).map((l) => String(l.name)),
-      branch: p.head?.ref ?? "",
-      body: p.body ?? "",
-      sha: p.head?.sha
-    } : null
-  };
-}
-var GitHub = class {
-  constructor(token, ctx, fetchFn = fetch) {
-    this.token = token;
-    this.ctx = ctx;
-    this.fetchFn = fetchFn;
-  }
-  token;
-  ctx;
-  fetchFn;
-  async req(method, path, body) {
-    const res = await this.fetchFn(`${this.ctx.apiUrl}/repos/${this.ctx.repo}${path}`, {
-      method,
-      headers: {
-        authorization: `Bearer ${this.token}`,
-        accept: "application/vnd.github+json",
-        "x-github-api-version": "2022-11-28",
-        "user-agent": "agentgate",
-        ...body ? { "content-type": "application/json" } : {}
-      },
-      body: body ? JSON.stringify(body) : void 0
-    });
-    if (!res.ok) throw new Error(`GitHub ${method} ${path} : ${res.status} ${(await res.text()).slice(0, 200)}`);
-    return res.status === 204 ? null : res.json();
-  }
-  async paginate(path, maxPages = 30) {
-    const out = [];
-    for (let page = 1; page <= maxPages; page++) {
-      const items = await this.req("GET", `${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
-      out.push(...items);
-      if (items.length < 100) break;
-    }
-    return out;
-  }
-  async changedFiles(pr) {
-    const items = await this.paginate(`/pulls/${pr}/files`);
-    return items.map((f) => ({ path: f.filename, status: f.status, additions: f.additions, deletions: f.deletions, patch: f.patch }));
-  }
-  async commitMessages(pr) {
-    const items = await this.paginate(`/pulls/${pr}/commits`, 3);
-    return items.map((c) => String(c.commit?.message ?? ""));
-  }
-  /** Un seul commentaire par PR, mis à jour à chaque exécution. */
-  async upsertComment(pr, marker, body) {
-    const comments = await this.paginate(`/issues/${pr}/comments`, 10);
-    const mine = comments.find((c) => typeof c.body === "string" && c.body.includes(marker));
-    if (mine) await this.req("PATCH", `/issues/comments/${mine.id}`, { body });
-    else await this.req("POST", `/issues/${pr}/comments`, { body });
-  }
-};
-var escData = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
-var log = {
-  info: (m) => console.log(m),
-  warning: (m) => console.log(`::warning::${escData(m)}`),
-  error: (m) => console.log(`::error::${escData(m)}`),
-  group: (name) => console.log(`::group::${escData(name)}`),
-  endGroup: () => console.log("::endgroup::")
-};
-function setOutput(name, value, env = process.env) {
-  if (!env.GITHUB_OUTPUT) return;
-  const delim = `agentgate_${Math.random().toString(36).slice(2)}`;
-  (0, import_node_fs3.appendFileSync)(env.GITHUB_OUTPUT, `${name}<<${delim}
-${value}
-${delim}
-`);
-}
-function writeSummary(markdown, env = process.env) {
-  if (env.GITHUB_STEP_SUMMARY) (0, import_node_fs3.appendFileSync)(env.GITHUB_STEP_SUMMARY, `${markdown}
-`);
 }
 
 // src/inputs.ts
@@ -1000,18 +978,14 @@ async function run(deps = {}) {
   log.info(v === "fail" ? "AgentGate : porte ferm\xE9e (mode rapport, job non bloqu\xE9)." : "AgentGate : porte ouverte.");
   return 0;
 }
-if (!process.env.VITEST) {
-  run().then(
-    (code) => {
-      process.exitCode = code;
-    },
-    (e) => {
-      log.error(e.message);
-      process.exitCode = 1;
-    }
-  );
-}
-// Annotate the CommonJS export names for ESM import in node:
-0 && (module.exports = {
-  run
-});
+
+// src/action.ts
+run().then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (e) => {
+    log.error(e.message);
+    process.exitCode = 1;
+  }
+);
