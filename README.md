@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="Logo agentgate" width="96" height="96">
+</p>
+
 # AgentGate
 
 > Garde-fou de tests pour les pull requests écrites par des agents de code.
