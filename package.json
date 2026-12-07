@@ -5,11 +5,12 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/index.cjs",
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/index.cjs && npm run build:cli",
     "lint": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "all": "npm run lint && npm test && npm run build"
+    "all": "npm run lint && npm test && npm run build",
+    "build:cli": "esbuild src/cli.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/cli.cjs"
   },
   "keywords": [
     "github-action",
@@ -32,5 +33,8 @@
     "esbuild": "^0.28.0",
     "typescript": "^5.7.0",
     "vitest": "^4.1.12"
+  },
+  "bin": {
+    "agentgate": "dist/cli.cjs"
   }
 }

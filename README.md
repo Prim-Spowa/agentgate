@@ -289,6 +289,17 @@ Les trois commandes sont facultatives. Si aucune n'est fournie, AgentGate ne lan
   run: echo "Porte fermée, ${{ steps.gate.outputs.tests-failed }} test(s) en échec"
 ```
 
+## Utiliser en ligne de commande
+
+Les mêmes règles se lancent en local, sans pull request ni commentaire (utilisé par Claudios) :
+
+```bash
+npm run build
+node dist/cli.cjs --dir ../mon-projet --junit-command "mvn test" --mode report
+```
+
+Options : `--dir`, `--jasmine-command`, `--cypress-command`, `--junit-command`, `--min-diff-coverage`, `--min-coverage`, `--mode enforce|report`, `--flaky-retries`, `--no-require-tests`, `--allow-disabled-tests`, `--fail-on-flaky`. Code de sortie : 0 porte ouverte, 1 porte fermée (mode `enforce`), 2 usage invalide. Hors PR, seules les règles sur les résultats de tests sont évaluées.
+
 ## Bloquer réellement la fusion
 
 L'action fait échouer son job ; c'est GitHub qui interdit la fusion, à condition de rendre ce job obligatoire :
